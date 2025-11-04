@@ -1,22 +1,5 @@
-// Mobile Navigation Toggle
-const navToggle = document.getElementById('nav-toggle');
-const navMenu = document.getElementById('nav-menu');
+// Mobile Navigation Toggle - REMOVED (navigation always visible)
 const navLinks = document.querySelectorAll('.nav__link');
-
-if (navToggle) {
-    navToggle.addEventListener('click', () => {
-        navMenu.classList.toggle('active');
-        navToggle.classList.toggle('active');
-    });
-}
-
-// Close mobile menu when clicking on a link
-navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        navMenu.classList.remove('active');
-        navToggle.classList.remove('active');
-    });
-});
 
 // Header scroll effect
 const header = document.getElementById('header');
@@ -74,6 +57,54 @@ revealOnScroll();
 // Check on scroll
 window.addEventListener('scroll', revealOnScroll);
 
+// Custom Notification Modal
+function showNotification(title, message) {
+    const modal = document.getElementById('notification-modal');
+    const titleEl = document.getElementById('notification-title');
+    const messageEl = document.getElementById('notification-message');
+    
+    if (modal && titleEl && messageEl) {
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeNotification() {
+    const modal = document.getElementById('notification-modal');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+}
+
+// Notification modal close button
+document.addEventListener('DOMContentLoaded', function() {
+    const notificationCloseBtn = document.getElementById('notification-close');
+    const notificationModal = document.getElementById('notification-modal');
+    
+    if (notificationCloseBtn) {
+        notificationCloseBtn.addEventListener('click', closeNotification);
+    }
+    
+    // Close on background click
+    if (notificationModal) {
+        notificationModal.addEventListener('click', function(e) {
+            if (e.target === notificationModal) {
+                closeNotification();
+            }
+        });
+    }
+    
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && notificationModal && notificationModal.classList.contains('active')) {
+            closeNotification();
+        }
+    });
+});
+
 // Form submission
 const contactForm = document.querySelector('.contact__form');
 
@@ -84,8 +115,11 @@ if (contactForm) {
         // Get form data
         const formData = new FormData(contactForm);
         
-        // Show success message
-        alert('Спасибо за вашу заявку! Мы свяжемся с вами в ближайшее время.');
+        // Show success message with custom notification
+        showNotification(
+            'Спасибо за вашу заявку!',
+            'Мы свяжемся с вами в ближайшее время.'
+        );
         
         // Reset form
         contactForm.reset();
@@ -328,14 +362,6 @@ window.addEventListener('resize', function() {
         if (hero && window.innerWidth <= 768) {
             hero.style.minHeight = window.innerHeight + 'px';
         }
-        
-        // Close mobile menu on resize
-        const navMenu = document.getElementById('nav-menu');
-        const navToggle = document.getElementById('nav-toggle');
-        if (navMenu && navToggle && window.innerWidth > 768) {
-            navMenu.classList.remove('active');
-            navToggle.classList.remove('active');
-        }
     }, 250);
 });
 
@@ -511,11 +537,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Update custom select display
             customSelectValue.textContent = text;
-            if (value === '') {
-                customSelectValue.classList.add('placeholder');
-            } else {
-                customSelectValue.classList.remove('placeholder');
-            }
+            customSelectValue.classList.remove('placeholder');
 
             // Update selected state
             customSelectOptions.forEach(opt => opt.classList.remove('selected'));
@@ -538,26 +560,18 @@ document.addEventListener('DOMContentLoaded', function() {
         const selectedOption = customSelectOptions[this.selectedIndex];
         if (selectedOption) {
             customSelectValue.textContent = selectedOption.textContent;
-            if (this.value === '') {
-                customSelectValue.classList.add('placeholder');
-            } else {
-                customSelectValue.classList.remove('placeholder');
-            }
+            customSelectValue.classList.remove('placeholder');
             customSelectOptions.forEach(opt => opt.classList.remove('selected'));
             selectedOption.classList.add('selected');
         }
     });
 
     // Initialize selected state
-    if (nativeSelect.value !== '') {
-        const selectedIndex = nativeSelect.selectedIndex;
-        if (selectedIndex > 0 && customSelectOptions[selectedIndex]) {
-            customSelectValue.textContent = customSelectOptions[selectedIndex].textContent;
-            customSelectValue.classList.remove('placeholder');
-            customSelectOptions[selectedIndex].classList.add('selected');
-        }
-    } else {
-        customSelectValue.classList.add('placeholder');
+    const selectedIndex = nativeSelect.selectedIndex;
+    if (selectedIndex >= 0 && customSelectOptions[selectedIndex]) {
+        customSelectValue.textContent = customSelectOptions[selectedIndex].textContent;
+        customSelectValue.classList.remove('placeholder');
+        customSelectOptions[selectedIndex].classList.add('selected');
     }
 
     // Keyboard navigation
@@ -592,14 +606,17 @@ document.addEventListener('DOMContentLoaded', function() {
         option.setAttribute('tabindex', '0');
     });
 
-    // Handle form reset
-    const contactForm = document.querySelector('.contact__form');
-    if (contactForm) {
-        contactForm.addEventListener('reset', function() {
-            customSelectValue.textContent = 'Выберите услугу';
-            customSelectValue.classList.add('placeholder');
-            customSelectOptions.forEach(opt => opt.classList.remove('selected'));
-            customSelectOptions[0].classList.add('selected');
+    // Handle form reset (updated to work with notification modal)
+    const contactFormForReset = document.querySelector('.contact__form');
+    if (contactFormForReset) {
+        contactFormForReset.addEventListener('reset', function() {
+            // Reset to first option
+            if (customSelectOptions[0]) {
+                customSelectValue.textContent = customSelectOptions[0].textContent;
+                customSelectValue.classList.remove('placeholder');
+                customSelectOptions.forEach(opt => opt.classList.remove('selected'));
+                customSelectOptions[0].classList.add('selected');
+            }
             customSelect.classList.remove('open');
         });
     }

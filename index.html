@@ -13,22 +13,16 @@
     <!-- Header -->
     <header class="header" id="header">
         <nav class="nav container">
-            <div class="nav__logo">
+            <a href="#home" class="nav__logo">
                 <img src="дизайн/Frame 2 (1).svg" alt="KINGROOM" class="logo-img">
-            </div>
+            </a>
             <div class="nav__menu" id="nav-menu">
                 <ul class="nav__list">
-                    <li class="nav__item"><a href="#home" class="nav__link">Главная</a></li>
                     <li class="nav__item"><a href="#calculator" class="nav__link">Калькулятор</a></li>
                     <li class="nav__item"><a href="#services" class="nav__link">Услуги</a></li>
                     <li class="nav__item" style="display: none;"><a href="#portfolio" class="nav__link">Портфолио</a></li>
                     <li class="nav__item"><a href="#contact" class="nav__link">Контакты</a></li>
                 </ul>
-            </div>
-            <div class="nav__toggle" id="nav-toggle">
-                <span></span>
-                <span></span>
-                <span></span>
             </div>
         </nav>
     </header>
@@ -399,8 +393,7 @@
                     <div class="form-group">
                         <div class="custom-select-wrapper">
                             <select class="form-input custom-select-hidden" id="service-select" name="service" required>
-                                <option value="" disabled selected>Выберите услугу</option>
-                                <option value="construction">Строительство дома</option>
+                                <option value="construction" selected>Строительство дома</option>
                                 <option value="renovation">Ремонт квартиры</option>
                                 <option value="selection">Подбор недвижимости</option>
                                 <option value="design">Дизайн интерьера</option>
@@ -408,14 +401,13 @@
                             </select>
                             <div class="custom-select">
                                 <div class="custom-select__trigger">
-                                    <span class="custom-select__value">Выберите услугу</span>
+                                    <span class="custom-select__value">Строительство дома</span>
                                     <svg class="custom-select__arrow" width="12" height="12" viewBox="0 0 12 12" fill="none">
                                         <path d="M6 9L1 4h10z" fill="#b0b0b0"/>
                                     </svg>
                                 </div>
                                 <div class="custom-select__options">
-                                    <div class="custom-select__option" data-value="">Выберите услугу</div>
-                                    <div class="custom-select__option" data-value="construction">Строительство дома</div>
+                                    <div class="custom-select__option selected" data-value="construction">Строительство дома</div>
                                     <div class="custom-select__option" data-value="renovation">Ремонт квартиры</div>
                                     <div class="custom-select__option" data-value="selection">Подбор недвижимости</div>
                                     <div class="custom-select__option" data-value="design">Дизайн интерьера</div>
@@ -507,6 +499,21 @@
         <div class="lightbox__caption" id="lightbox-caption"></div>
         <button class="lightbox__prev" id="lightbox-prev">&#10094;</button>
         <button class="lightbox__next" id="lightbox-next">&#10095;</button>
+    </div>
+
+    <!-- Custom Notification Modal -->
+    <div class="notification-modal" id="notification-modal">
+        <div class="notification-modal__content">
+            <div class="notification-modal__icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+            <h3 class="notification-modal__title" id="notification-title">Успешно!</h3>
+            <p class="notification-modal__message" id="notification-message">Ваша заявка успешно отправлена!</p>
+            <button class="btn btn-primary notification-modal__button" id="notification-close">Закрыть</button>
+        </div>
     </div>
 
     <script src="script.js"></script>
