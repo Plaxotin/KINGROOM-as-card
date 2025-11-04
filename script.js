@@ -484,3 +484,124 @@ document.addEventListener('keydown', function(e) {
 // Initialize AOS or any animation library if needed
 console.log('KINGROOM website loaded successfully!');
 
+// Custom Select Dropdown
+document.addEventListener('DOMContentLoaded', function() {
+    const customSelect = document.querySelector('.custom-select');
+    const customSelectTrigger = document.querySelector('.custom-select__trigger');
+    const customSelectValue = document.querySelector('.custom-select__value');
+    const customSelectOptions = document.querySelectorAll('.custom-select__option');
+    const nativeSelect = document.getElementById('service-select');
+
+    if (!customSelect || !customSelectTrigger || !nativeSelect) return;
+
+    // Toggle dropdown
+    customSelectTrigger.addEventListener('click', function(e) {
+        e.stopPropagation();
+        customSelect.classList.toggle('open');
+    });
+
+    // Select option
+    customSelectOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            const value = this.getAttribute('data-value');
+            const text = this.textContent;
+
+            // Update native select
+            nativeSelect.value = value;
+
+            // Update custom select display
+            customSelectValue.textContent = text;
+            if (value === '') {
+                customSelectValue.classList.add('placeholder');
+            } else {
+                customSelectValue.classList.remove('placeholder');
+            }
+
+            // Update selected state
+            customSelectOptions.forEach(opt => opt.classList.remove('selected'));
+            this.classList.add('selected');
+
+            // Close dropdown
+            customSelect.classList.remove('open');
+        });
+    });
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!customSelect.contains(e.target)) {
+            customSelect.classList.remove('open');
+        }
+    });
+
+    // Sync with native select (if changed programmatically)
+    nativeSelect.addEventListener('change', function() {
+        const selectedOption = customSelectOptions[this.selectedIndex];
+        if (selectedOption) {
+            customSelectValue.textContent = selectedOption.textContent;
+            if (this.value === '') {
+                customSelectValue.classList.add('placeholder');
+            } else {
+                customSelectValue.classList.remove('placeholder');
+            }
+            customSelectOptions.forEach(opt => opt.classList.remove('selected'));
+            selectedOption.classList.add('selected');
+        }
+    });
+
+    // Initialize selected state
+    if (nativeSelect.value !== '') {
+        const selectedIndex = nativeSelect.selectedIndex;
+        if (selectedIndex > 0 && customSelectOptions[selectedIndex]) {
+            customSelectValue.textContent = customSelectOptions[selectedIndex].textContent;
+            customSelectValue.classList.remove('placeholder');
+            customSelectOptions[selectedIndex].classList.add('selected');
+        }
+    } else {
+        customSelectValue.classList.add('placeholder');
+    }
+
+    // Keyboard navigation
+    customSelectTrigger.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            customSelect.classList.toggle('open');
+        }
+    });
+
+    customSelectOptions.forEach((option, index) => {
+        option.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                option.click();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextIndex = (index + 1) % customSelectOptions.length;
+                customSelectOptions[nextIndex].focus();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prevIndex = (index - 1 + customSelectOptions.length) % customSelectOptions.length;
+                customSelectOptions[prevIndex].focus();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                customSelect.classList.remove('open');
+                customSelectTrigger.focus();
+            }
+        });
+
+        // Make options focusable
+        option.setAttribute('tabindex', '0');
+    });
+
+    // Handle form reset
+    const contactForm = document.querySelector('.contact__form');
+    if (contactForm) {
+        contactForm.addEventListener('reset', function() {
+            customSelectValue.textContent = 'Выберите услугу';
+            customSelectValue.classList.add('placeholder');
+            customSelectOptions.forEach(opt => opt.classList.remove('selected'));
+            customSelectOptions[0].classList.add('selected');
+            customSelect.classList.remove('open');
+        });
+    }
+});
+
