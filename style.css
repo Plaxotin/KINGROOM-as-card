@@ -579,6 +579,9 @@ section {
     border-radius: 10px;
     padding: 20px;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .result-label {
@@ -587,12 +590,21 @@ section {
     margin-bottom: 6px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .result-value {
     font-size: 20px;
     font-weight: 700;
     color: var(--color-primary);
+    line-height: 1.2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
 }
 
 .calculator__total {
@@ -1488,12 +1500,14 @@ textarea.form-input {
 
     .result-label {
         font-size: 11px;
-        margin-bottom: 4px;
+        margin-bottom: 8px;
+        height: 14px;
     }
 
     .result-value {
         font-size: 16px;
         font-weight: 600;
+        min-height: 20px;
     }
 
     .total-value {
@@ -1704,6 +1718,11 @@ textarea.form-input {
         padding: 6px 0;
     }
 
+    .hero {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
     .hero__title {
         font-size: 32px;
         line-height: 1.1;
@@ -1781,6 +1800,13 @@ textarea.form-input {
 
     .option-card {
         padding: 16px 12px;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .option-card .option-text {
+        width: 100%;
         text-align: center;
     }
 
@@ -1794,19 +1820,29 @@ textarea.form-input {
     }
 
     .option-icon {
-        width: 40px;
-        height: 40px;
-        margin-bottom: 8px;
+        position: static;
+        width: 48px;
+        height: 48px;
+        margin: 0 0 12px 0;
     }
 
     .option-icon svg {
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
     }
 
     .option-card[data-type="apartment"] .option-icon svg {
-        width: 30px;
-        height: 30px;
+        width: 36px;
+        height: 36px;
+    }
+
+    .option-card.active::before {
+        top: 10px;
+        left: 10px;
+        right: auto;
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
     }
 
     .total-value {
@@ -1906,6 +1942,11 @@ textarea.form-input {
 
     .nav__logo {
         padding: 4px 0;
+    }
+
+    .hero {
+        padding-top: 10px;
+        padding-bottom: 10px;
     }
 
     .hero__title {

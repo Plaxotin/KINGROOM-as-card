@@ -262,7 +262,7 @@ function calculateTotal() {
             selectedAreaEl.textContent = currentArea + ' м²';
         } else {
             totalPriceEl.textContent = '0 ₽';
-            selectedAreaEl.textContent = '— м²';
+            selectedAreaEl.textContent = 'м²';
         }
     }
 }
