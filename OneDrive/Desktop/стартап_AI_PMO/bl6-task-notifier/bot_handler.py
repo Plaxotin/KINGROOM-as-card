@@ -232,6 +232,10 @@ def admin_mode_keyboard() -> Dict:
     return {"keyboard": [[{"text": "❌ Выйти"}]], "resize_keyboard": True}
 
 
+def confirm_keyboard() -> Dict:
+    return {"keyboard": [[{"text": "✅ Да"}, {"text": "❌ Нет"}]], "resize_keyboard": True}
+
+
 # ======== АНТИФЛУД ========
 
 class FloodControl:
@@ -1925,11 +1929,10 @@ def process_updates(updates: List[Dict]):
                 response = "❌ Отменено."
             send_message(chat_id, response, reply_to=message.get('message_id'))
             continue
-        elif state and state.get("state") == "admin_mode" and role in ("admin", "superadmin"):
-            command_text = llm.interpret_free_text(
-                text, now_msk().strftime("%d.%m.%Y"), cfg, log_fn=log)
-            if command_text:
-                check = commands.parse_canonical(command_text,
+        elif state and state.get("state") == "admin_mode_confirm":
+            data = state.get("data", {})
+            if text_clean in ("✅ да", "да", "yes", "д"):
+                check = commands.parse_canonical(data.get("command_text", ""),
                                                   today=now_msk().date())
                 if check.ok and check.name != "help":
                     try:
@@ -1937,12 +1940,47 @@ def process_updates(updates: List[Dict]):
                     except Exception as e:
                         log(f"⚠️ Ошибка выполнения команды {check.name}: {e}")
                         response = "❌ Внутренняя ошибка при выполнении команды."
-                    send_message(chat_id, response, reply_to=message.get('message_id'),
-                                 reply_markup=reply_main_keyboard(role))
+                else:
+                    response = "❌ Команда больше не актуальна. Попробуйте снова."
+                send_message(chat_id,
+                    f"{response}\n\n"
+                    "🔒 <b>Режим администратора отключён.</b>\n"
+                    "Возвращаю стандартное меню управления.",
+                    reply_to=message.get('message_id'),
+                    reply_markup=reply_main_keyboard(role))
+                _clear_user_state(key)
+            elif text_clean in ("❌ нет", "нет", "no", "н"):
+                _set_user_state(key, "admin_mode")
+                send_message(chat_id,
+                    "🔄 Хорошо, давайте уточним.\n\n"
+                    "Опишите задачу по изменению реестра в свободной форме.",
+                    reply_to=message.get('message_id'),
+                    reply_markup=admin_mode_keyboard())
+            else:
+                send_message(chat_id, "❓ Нажмите <b>✅ Да</b> или <b>❌ Нет</b>.",
+                             reply_markup=confirm_keyboard())
+            continue
+
+        elif state and state.get("state") == "admin_mode" and role in ("admin", "superadmin"):
+            command_text = llm.interpret_free_text(
+                text, now_msk().strftime("%d.%m.%Y"), cfg, log_fn=log)
+            if command_text:
+                check = commands.parse_canonical(command_text,
+                                                  today=now_msk().date())
+                if check.ok and check.name != "help":
+                    _set_user_state(key, "admin_mode_confirm", {
+                        "command_text": command_text
+                    })
+                    send_message(chat_id,
+                        "📝 <b>Я понял задачу так:</b>\n"
+                        f"<code>{html.escape(command_text)}</code>\n\n"
+                        "Всё верно?",
+                        reply_to=message.get('message_id'),
+                        reply_markup=confirm_keyboard())
                 else:
                     send_message(chat_id, with_footer(
                         "🤔 Не удалось интерпретировать запрос. Попробуйте переформулировать."),
-                        reply_markup=reply_main_keyboard(role))
+                        reply_markup=admin_mode_keyboard())
             elif role == "superadmin":
                 chat_answer = llm.chat_response(text, cfg, log_fn=log)
                 if chat_answer:
@@ -1953,11 +1991,12 @@ def process_updates(updates: List[Dict]):
                     send_message(chat_id, greeting_text(first_name, role),
                                  reply_to=message.get('message_id'),
                                  reply_markup=reply_main_keyboard(role))
+                _clear_user_state(key)
             else:
                 send_message(chat_id, with_footer(
                     "⏳ ИИ-ассистент временно перегружен (лимит запросов). "
-                    "Подождите 30–60 секунд и повторите."))
-            _clear_user_state(key)
+                    "Подождите 30–60 секунд и повторите."),
+                    reply_markup=admin_mode_keyboard())
             continue
 
         elif state:
