@@ -1957,6 +1957,7 @@ def process_updates(updates: List[Dict]):
                 send_message(chat_id, with_footer(
                     "⏳ ИИ-ассистент временно перегружен (лимит запросов). "
                     "Подождите 30–60 секунд и повторите."))
+            _clear_user_state(key)
             continue
 
         elif state:
