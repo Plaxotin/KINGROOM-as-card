@@ -79,8 +79,7 @@ def load_config() -> Dict:
                 cfg = json.load(f)
         except Exception as e:
             log(f"⚠️ Ошибка чтения config.json: {e}")
-    cfg.setdefault("superadmin", "plaxotin")
-    cfg.setdefault("admins", [cfg["superadmin"]])
+    cfg.setdefault("admins", [])
     limits = dict(DEFAULT_LIMITS)
     limits.update(cfg.get("limits") or {})
     cfg["limits"] = limits
@@ -100,8 +99,6 @@ def resolve_role(username: str, cfg: Dict) -> str:
     uname = (username or "").lstrip('@').lower()
     if not uname:
         return "user"
-    if uname == str(cfg.get("superadmin", "")).lower():
-        return "superadmin"
     if uname in [str(a).lower() for a in cfg.get("admins", [])]:
         return "admin"
     return "user"
@@ -208,7 +205,7 @@ def main_keyboard(role: str = "user") -> Dict:
         [{"text": "📂 Открыть реестр", "url": registry_link()}],
         [{"text": "📋 Выбрать реестр", "callback_data": "select_registry"}],
     ]
-    if role in ("admin", "superadmin"):
+    if role == "admin":
         kb.append([{"text": "📝 Редактировать реестр", "callback_data": "admin_mode"}])
     return {"inline_keyboard": kb}
 
@@ -217,7 +214,7 @@ def reply_main_keyboard(role: str = "user", admin_mode: bool = False) -> Dict:
     """Reply-клавиатура (постоянные кнопки под полем ввода)."""
     rows = []
     rows.append([{"text": "📋 Мои поручения"}])
-    if role in ("admin", "superadmin"):
+    if role == "admin":
         if admin_mode:
             rows.append([{"text": "❌ Выйти"}])
         else:
@@ -259,7 +256,7 @@ class FloodControl:
             return False, warn
         self._global["count"] += 1
 
-        day_limit = limits["admin_per_day"] if role in ("admin", "superadmin") else limits["per_day"]
+        day_limit = limits["admin_per_day"] if role == "admin" else limits["per_day"]
         d = self._day.get(uid)
         if not d or d["date"] != today:
             d = {"date": today, "count": 0, "warned": False}
@@ -273,7 +270,7 @@ class FloodControl:
             return False, warn
         d["count"] += 1
 
-        if role not in ("admin", "superadmin"):
+        if role != "admin":
             m = self._minute.get(uid)
             if not m or now - m["window_start"] >= 60:
                 m = {"window_start": now, "count": 0, "warned": False}
@@ -548,8 +545,7 @@ def get_admin_chat_ids(cfg: Dict) -> List[int]:
             data = json.load(f)
     except Exception:
         data = {}
-    usernames = {str(cfg.get("superadmin", "")).lower()}
-    usernames.update(str(a).lower() for a in cfg.get("admins", []))
+    usernames = {str(a).lower() for a in cfg.get("admins", [])}
     chat_ids = []
     for uname in usernames:
         cid = data.get(uname)
@@ -954,8 +950,6 @@ def cmd_add_admin(cfg: Dict, username: str) -> str:
 
 def cmd_remove_admin(cfg: Dict, username: str) -> str:
     uname = username.lstrip('@').lower()
-    if uname == str(cfg.get("superadmin", "")).lower():
-        return "❌ Нельзя убрать суперадминистратора."
     admins = [str(a).lower() for a in cfg.get("admins", [])]
     if uname not in admins:
         return f"ℹ️ @{uname} и так не в списке админов."
@@ -965,7 +959,7 @@ def cmd_remove_admin(cfg: Dict, username: str) -> str:
 
 
 def cmd_list_admins(cfg: Dict) -> str:
-    lines = [f"👑 Суперадминистратор: @{cfg.get('superadmin', '?')}", "", "👥 Администраторы:"]
+    lines = ["👥 Администраторы:"]
     admins = cfg.get("admins", [])
     lines += [f"   • @{a}" for a in admins] if admins else ["   (пусто)"]
     return "\n".join(lines)
@@ -1088,7 +1082,7 @@ def greeting_text(first_name: str, role: str) -> str:
     reg = get_active_registry()
     reg_link = registry_link()
     reg_info = f"\n\n📋 Активный реестр: <b>{html.escape(reg.get('name', 'Неизвестно'))}</b>\n🔗 <a href='{reg_link}'>Открыть реестр</a>"
-    if role in ("admin", "superadmin"):
+    if role == "admin":
         return (
             f"👋 <b>Привет, {html.escape(first_name or 'друг')}!</b>{reg_info}\n\n"
             f"💬 <b>Режим администратора</b> активен. Пишите любую задачу "
@@ -1388,7 +1382,7 @@ def process_callback(callback: Dict):
         return
 
     if data == "send_digest":
-        if role not in ("admin", "superadmin"):
+        if role != "admin":
             answer_callback_query(callback_id, text="❌ Только для администраторов.")
             return
         response = cmd_digest()
@@ -1506,7 +1500,7 @@ def process_callback(callback: Dict):
         return
 
     if data == "admin_mode":
-        if role in ("admin", "superadmin"):
+        if role == "admin":
             send_message(chat_id, (
                 f"💬 <b>Режим администратора активен</b>\n\n"
                 f"Пишите любую задачу по изменению реестра поручений "
@@ -1627,7 +1621,7 @@ def process_updates(updates: List[Dict]):
             else:
                 send_message(chat_id, view_text)
             continue
-        if (text_clean == "📝 Редактировать реестр" or text_clean == "Редактировать реестр") and role in ("admin", "superadmin"):
+        if (text_clean == "📝 Редактировать реестр" or text_clean == "Редактировать реестр") and role == "admin":
             _set_user_state(key, "admin_mode")
             send_message(chat_id, (
                 f"💬 <b>Режим администратора активен</b>\n\n"
@@ -1637,12 +1631,12 @@ def process_updates(updates: List[Dict]):
                 f"🔗 {registry_link()}"
             ), reply_markup=admin_mode_keyboard())
             continue
-        if (text_clean == "📊 Отправить дайджест" or text_clean == "Отправить дайджест") and role in ("admin", "superadmin"):
+        if (text_clean == "📊 Отправить дайджест" or text_clean == "Отправить дайджест") and role == "admin":
             response = cmd_digest()
             send_message(chat_id, response)
             continue
 
-        if (text_clean == "🔍 Проверить реестр" or text_clean == "Проверить реестр") and role in ("admin", "superadmin"):
+        if (text_clean == "🔍 Проверить реестр" or text_clean == "Проверить реестр") and role == "admin":
             # Защита от дублей: если аудит уже запущен для этого пользователя, пропускаем
             audit_state = _get_user_state(key)
             if audit_state and audit_state.get("state") == "audit_in_progress":
@@ -1657,18 +1651,18 @@ def process_updates(updates: List[Dict]):
                 if current and current.get("state") == "audit_in_progress":
                     _clear_user_state(key)
             continue
-        if (text_clean == "❌ Выйти" or text_clean == "Выйти") and role in ("admin", "superadmin"):
+        if (text_clean == "❌ Выйти" or text_clean == "Выйти") and role == "admin":
             _clear_user_state(key)
             send_message(chat_id, "👋 <b>Режим администратора отключён.</b>",
                          reply_markup=reply_main_keyboard(role))
             continue
-        if (text_clean == "/start" or text_clean == "/help" or text_clean == "привет" or text_clean == "начать") and role in ("admin", "superadmin"):
+        if (text_clean == "/start" or text_clean == "/help" or text_clean == "привет" or text_clean == "начать") and role == "admin":
             send_message(chat_id, greeting_text(first_name, role),
                          reply_to=message.get('message_id'),
                          reply_markup=main_keyboard(role))
             continue
 
-        if text_clean == "📋 Выбрать реестр" and role in ("admin", "superadmin"):
+        if text_clean == "📋 Выбрать реестр" and role == "admin":
             sel_text, sel_kb = build_registry_selector()
             send_message(chat_id, sel_text, reply_markup=sel_kb)
             continue
@@ -1683,7 +1677,7 @@ def process_updates(updates: List[Dict]):
         if len(_processed_messages) > _MAX_MSG_CACHE:
             _processed_messages.clear()
 
-        if role in ("admin", "superadmin"):
+        if role == "admin":
             remember_admin_chat(username, chat_id)
 
         allowed, warning = flood.check(user_id, role, cfg["limits"])
@@ -1807,7 +1801,7 @@ def process_updates(updates: List[Dict]):
 
         # --- ожидающее подтверждение ---
         state = _get_user_state(key)
-        if state and state.get("state", "").startswith("confirm_") and role in ("admin", "superadmin"):
+        if state and state.get("state", "").startswith("confirm_") and role == "admin":
             _clear_user_state(key)
             if text.strip().lower() == "да":
                 if state["state"] == "confirm_create":
@@ -1961,7 +1955,7 @@ def process_updates(updates: List[Dict]):
                              reply_markup=confirm_keyboard())
             continue
 
-        elif state and state.get("state") == "admin_mode" and role in ("admin", "superadmin"):
+        elif state and state.get("state") == "admin_mode" and role == "admin":
             command_text = llm.interpret_free_text(
                 text, now_msk().strftime("%d.%m.%Y"), cfg, log_fn=log)
             if command_text:
@@ -1981,21 +1975,9 @@ def process_updates(updates: List[Dict]):
                     send_message(chat_id, with_footer(
                         "🤔 Не удалось интерпретировать запрос. Попробуйте переформулировать."),
                         reply_markup=admin_mode_keyboard())
-            elif role == "superadmin":
-                chat_answer = llm.chat_response(text, cfg, log_fn=log)
-                if chat_answer:
-                    send_message(chat_id, with_footer(chat_answer),
-                                 reply_to=message.get('message_id'),
-                                 reply_markup=reply_main_keyboard(role))
-                else:
-                    send_message(chat_id, greeting_text(first_name, role),
-                                 reply_to=message.get('message_id'),
-                                 reply_markup=reply_main_keyboard(role))
-                _clear_user_state(key)
             else:
                 send_message(chat_id, with_footer(
-                    "⏳ ИИ-ассистент временно перегружен (лимит запросов). "
-                    "Подождите 30–60 секунд и повторите."),
+                    "🤔 Не удалось интерпретировать запрос. Попробуйте переформулировать."),
                     reply_markup=admin_mode_keyboard())
             continue
 
